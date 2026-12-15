@@ -1,4 +1,4 @@
-# @ankinick/anki-render
+# kiode-renderer
 
 Rendert Anki-Karten aus **Feldern + Notiztyp** — Cloze, Type-in-Answer,
 Image Occlusion, Medien-Auflösung, Klartext-Vorschau.
@@ -34,7 +34,7 @@ friert einen konkreten Commit ein. Ein Push hierher erreicht **keine**
 Anwendung, solange dort nicht
 
 ```bash
-npm install @ankinick/anki-render
+npm install kiode-renderer
 ```
 
 läuft. Das gilt für App und Backend getrennt.

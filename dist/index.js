@@ -1,5 +1,5 @@
 /**
- * @ankinick/anki-render — Anki-Karten aus Feldern und Notiztyp rendern.
+ * kiode-renderer — Anki-Karten aus Feldern und Notiztyp rendern.
  *
  * Eine Implementierung für beide Anwendungen: die Expo-App zeigt damit die
  * Lernkarte, das Backend-Frontend die Vorschau im Redaktions-Editor. Das ist
