@@ -16,6 +16,9 @@ export {
 } from './types.js';
 
 export {
+    bildName,
+    bildQuellenErsetzen,
+    bildVerweise,
     buildClozeCards,
     buildImageOcclusion,
     buildManualContent,

@@ -23,6 +23,20 @@ export type RenderOpts = {
     isBack?: boolean;
 };
 export declare function renderTemplate(tmpl: string, fields: Record<string, string>, frontSide: string, opts?: RenderOpts): string;
+/**
+ * Dateiname aus einem `src`-Wert: `%20` & Co. werden aufgelöst. Ein `%`, das keine
+ * gültige Folge einleitet („100%.png“), lässt `decodeURIComponent` werfen — dann
+ * gilt der Wert, wie er dasteht, statt den Import oder die Karte abzubrechen.
+ */
+export declare function bildName(src: string): string;
+/** Alle Bildverweise eines HTML-Stücks, als Dateinamen (siehe `bildName`), in Textreihenfolge. */
+export declare function bildVerweise(html: string): string[];
+/**
+ * Setzt jedes `src` eines `<img>` neu, das `ersetze` beantwortet; die Art der
+ * Anführungszeichen bleibt. `ersetze` bekommt den Dateinamen (`bildName`) und den
+ * rohen Wert; `undefined` lässt das Tag unberührt.
+ */
+export declare function bildQuellenErsetzen(html: string, ersetze: (name: string, roh: string) => string | undefined): string;
 /** Ersetzt <img src="dateiname"> durch lokale URIs und entfernt [sound:]-Marker
  *  (Audio läuft nativ im Footer). Rein, nutzt eine vorgebaute Datei→URI-Map. */
 export declare function resolveHtmlMedia(html: string, map: Record<string, string>): string;

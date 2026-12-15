@@ -130,13 +130,66 @@ export function renderTemplate(tmpl, fields, frontSide, opts = {}) {
     });
     return out;
 }
+/*
+ * Der EINE Ausdruck für `<img src=…>` — App-Import, App-Karte und Backend-Vorschau
+ * holen ihn von hier, statt ihn abzuschreiben.
+ *
+ * Ein Wert in Anführungszeichen reicht bis zum schließenden Zeichen derselben Art,
+ * Leerzeichen eingeschlossen. Bis zum 15.12.2026 stand hier
+ * `["']?([^"'>\s]+)` — das endete am ersten Leerzeichen, auch innerhalb der
+ * Anführungszeichen. Im Herold-Deck heißen 129 Bilder
+ * „Gerd Herold - Innere Medizin 2025_page-XXXX.webp“; gesucht wurde nach „Gerd“,
+ * und 10.605 Verweise blieben leer.
+ *
+ * Ohne Anführungszeichen gilt die alte Regel unverändert: bis zum ersten
+ * Leerzeichen, `>` oder Anführungszeichen — so liest es auch ein Browser.
+ * Der Teil davor (`<img[^>]+src\s*=\s*`) ist ebenfalls unverändert.
+ */
+const IMG_SRC = /(<img[^>]+src\s*=\s*)(?:"([^"]*)"|'([^']*)'|([^"'>\s]+))/gi;
+/**
+ * Dateiname aus einem `src`-Wert: `%20` & Co. werden aufgelöst. Ein `%`, das keine
+ * gültige Folge einleitet („100%.png“), lässt `decodeURIComponent` werfen — dann
+ * gilt der Wert, wie er dasteht, statt den Import oder die Karte abzubrechen.
+ */
+export function bildName(src) {
+    try {
+        return decodeURIComponent(src);
+    }
+    catch {
+        return src;
+    }
+}
+/** Alle Bildverweise eines HTML-Stücks, als Dateinamen (siehe `bildName`), in Textreihenfolge. */
+export function bildVerweise(html) {
+    const out = [];
+    for (const m of html.matchAll(IMG_SRC)) {
+        const src = m[2] ?? m[3] ?? m[4] ?? '';
+        if (src)
+            out.push(bildName(src));
+    }
+    return out;
+}
+/**
+ * Setzt jedes `src` eines `<img>` neu, das `ersetze` beantwortet; die Art der
+ * Anführungszeichen bleibt. `ersetze` bekommt den Dateinamen (`bildName`) und den
+ * rohen Wert; `undefined` lässt das Tag unberührt.
+ */
+export function bildQuellenErsetzen(html, ersetze) {
+    return html.replace(IMG_SRC, (m, pre, dq, sq, bare) => {
+        const roh = dq ?? sq ?? bare ?? '';
+        if (!roh)
+            return m;
+        const neu = ersetze(bildName(roh), roh);
+        if (neu === undefined)
+            return m;
+        const q = dq !== undefined ? '"' : sq !== undefined ? "'" : '';
+        return `${pre}${q}${neu}${q}`;
+    });
+}
 /** Ersetzt <img src="dateiname"> durch lokale URIs und entfernt [sound:]-Marker
  *  (Audio läuft nativ im Footer). Rein, nutzt eine vorgebaute Datei→URI-Map. */
 export function resolveHtmlMedia(html, map) {
-    let out = html.replace(/(<img[^>]+src\s*=\s*["']?)([^"'>\s]+)(["']?)/gi, (m, pre, src, post) => {
-        const uri = map[decodeURIComponent(src)] ?? map[src];
-        return uri ? `${pre}${uri}${post}` : m;
-    });
+    let out = bildQuellenErsetzen(html, (name, roh) => map[name] ?? map[roh]);
     out = out.replace(/\[sound:[^\]]+\]/gi, '');
     return out;
 }
@@ -237,8 +290,14 @@ const IO_QUESTION = 'rgba(139,123,255,0.95)';
 export function buildImageOcclusion(occlusion, imageField, ord) {
     const shapes = parseOcclusions(occlusion);
     const active = ord + 1;
-    const srcMatch = imageField.match(/<img[^>]+src\s*=\s*["']?([^"'>\s]+)/i);
-    const src = srcMatch ? srcMatch[1] : '';
+    // Roh übernehmen (nicht `bildName`): Das Tag wird später von `resolveHtmlMedia`
+    // bzw. der App aufgelöst, die selbst dekodieren.
+    let src = '';
+    bildQuellenErsetzen(imageField, (_name, roh) => {
+        if (!src)
+            src = roh;
+        return undefined;
+    });
     const img = `<img src="${src}" style="width:100%;display:block;border-radius:14px"/>`;
     const wrap = (inner) => `<div style="position:relative;display:inline-block;width:100%;max-width:100%">${img}<svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;left:0;top:0;width:100%;height:100%">${inner}</svg></div>`;
     const front = shapes.map((s) => maskSvg(s, s.group === active ? IO_QUESTION : IO_MASK)).join('');
